@@ -7,7 +7,17 @@
   status = 200
 
 [[redirects]]
+  from = "/index.html"
+  to = "/pages/index.html"
+  status = 200
+
+[[redirects]]
   from = "/emergency"
+  to = "/pages/emergency.html"
+  status = 200
+
+[[redirects]]
+  from = "/emergency.html"
   to = "/pages/emergency.html"
   status = 200
 
@@ -17,7 +27,17 @@
   status = 200
 
 [[redirects]]
+  from = "/map.html"
+  to = "/pages/map.html"
+  status = 200
+
+[[redirects]]
   from = "/profile"
+  to = "/pages/profile.html"
+  status = 200
+
+[[redirects]]
+  from = "/profile.html"
   to = "/pages/profile.html"
   status = 200
 
@@ -27,7 +47,17 @@
   status = 200
 
 [[redirects]]
+  from = "/provider.html"
+  to = "/pages/provider.html"
+  status = 200
+
+[[redirects]]
   from = "/admin"
+  to = "/pages/admin.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin.html"
   to = "/pages/admin.html"
   status = 200
 
