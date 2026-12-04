@@ -41,6 +41,7 @@ const analyticsRoutes = require('./routes/analytics');
 const socketHandler = require('./utils/socketHandler');
 
 const app = express();
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 
 /* ── UNIFIED CORS CONFIG ── */
