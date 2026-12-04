@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — RoadAssist</title>
+  <link rel="manifest" href="../manifest.json">
+  <meta name="theme-color" content="#10a37f">
+  <link rel="stylesheet" href="../css/main.css" />
+  <script src="../js/apiService.js"></script>
+  <script src="../js/notificationManager.js"></script>
+  <style>
+    body { overflow-x: hidden; }
+    .admin-layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; padding-top: 68px; }
+    .admin-sidebar { background: var(--bg-2); border-right: 1px solid var(--border); padding: 24px 16px; position: sticky; top: 68px; height: calc(100vh - 68px); overflow-y: auto; }
+    .admin-nav-link { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; color: var(--text-2); font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all var(--transition); margin-bottom: 4px; }
+    .admin-nav-link:hover, .admin-nav-link.active { background: var(--surface-2); color: var(--text); }
+    .admin-content { padding: 32px; overflow-y: auto; }
+    .admin-header { margin-bottom: 32px; }
+    .admin-title { font-family: var(--font-display); font-size: 2.4rem; letter-spacing: 2px; }
+    .stats-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 32px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; }
+    .stat-card .icon { font-size: 1.8rem; margin-bottom: 10px; }
+    .stat-card .num { font-family: var(--font-display); font-size: 2.2rem; color: var(--text); }
+    .stat-card .lbl { font-size: 0.78rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+    .stat-card .trend { font-size: 0.78rem; color: var(--green); margin-top: 4px; }
+    .section-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 24px; }
+    .section-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-3); padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    td { padding: 12px 12px; font-size: 0.88rem; border-bottom: 1px solid var(--border); color: var(--text-2); }
+    td:first-child { color: var(--text); font-weight: 500; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--bg-2); }
+    .badge { padding: 3px 9px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; font-family: var(--font-mono); }
+    .badge-pending { background: rgba(255,187,0,0.12); color: var(--yellow); }
+    .badge-completed { background: rgba(0,208,132,0.12); color: var(--green); }
+    .badge-enRoute, .badge-assigned, .badge-arrived { background: rgba(77,159,255,0.12); color: var(--blue); }
+    .badge-critical, .badge-high { background: rgba(255,59,59,0.12); color: var(--red); }
+    .badge-standard { background: rgba(255,187,0,0.12); color: var(--yellow); }
+    .action-btn { padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); transition: all var(--transition); }
+    .action-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .live-indicator { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--green); }
+    .auth-notice { max-width: 520px; margin: 48px auto; text-align: center; padding: 32px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+    @media(max-width:900px) { .admin-layout{grid-template-columns:1fr;} .admin-sidebar{display:none;} .stats-row{grid-template-columns:1fr 1fr;} }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-brand"><span class="brand-icon">⛽</span><span class="brand-name">RoadAssist <span style="color:var(--accent)">ADMIN</span></span></div>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">← User View</a>
+      <span class="live-indicator"><span class="live-dot"></span> Live</span>
+    </div>
+    <button class="theme-toggle" id="themeToggle" title="Toggle dark/light mode">🌙</button>
+    <button class="hamburger" id="hamburger">☰</button>
+  </nav>
+
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <div style="font-size:0.7rem;letter-spacing:2px;color:var(--text-3);text-transform:uppercase;padding:0 14px;margin-bottom:12px;">NAVIGATION</div>
+      <div class="admin-nav-link active" onclick="showSection('overview', this)">📊 Overview</div>
+      <div class="admin-nav-link" onclick="showSection('requests', this)">📋 Requests</div>
+      <div class="admin-nav-link" onclick="showSection('providers', this)">👷 Providers</div>
+      <div class="admin-nav-link" onclick="showSection('users', this)">👥 Users</div>
+      <div class="admin-nav-link" onclick="showSection('analytics', this)">🤖 ML Analytics</div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+      <div class="admin-nav-link" onclick="window.location.href='index.html'">🏠 Home</div>
+      <div class="admin-nav-link" onclick="logout()" style="color:var(--red);">🚪 Logout</div>
+    </aside>
+
+    <main class="admin-content">
+      <div id="adminAuthNotice" class="auth-notice" style="display:none;">
+        <h2 style="margin-bottom:12px;">Admin Access Required</h2>
+        <p style="color:var(--text-2);margin-bottom:20px;">Please sign in with an administrator account to view live operations.</p>
+        <a href="profile.html" class="btn btn-emergency">Go to Sign In</a>
+      </div>
+
+      <div id="adminPanels">
+        <!-- OVERVIEW -->
+        <div id="section-overview">
+          <div class="admin-header">
+            <div class="admin-title">Dashboard</div>
+            <div style="color:var(--text-2);font-size:0.85rem;" id="lastUpdated">Loading...</div>
+          </div>
+          <div class="stats-row">
+            <div class="stat-card"><div class="icon">📋</div><div class="num" id="statReqs">—</div><div class="lbl">Total Requests</div><div class="trend" id="statReqsToday">— today</div></div>
+            <div class="stat-card"><div class="icon">👷</div><div class="num" id="statProviders">—</div><div class="lbl">Providers</div><div class="trend">Verified: <span id="statVerified">—</span></div></div>
+            <div class="stat-card"><div class="icon">👥</div><div class="num" id="statUsers">—</div><div class="lbl">Users</div></div>
+            <div class="stat-card"><div class="icon">💰</div><div class="num" id="statRevenue">—</div><div class="lbl">Est. Revenue Today</div></div>
+          </div>
+
+          <div class="section-card">
+            <h3>⚡ Pending Requests <span class="badge badge-pending" id="pendingCount">0</span></h3>
+            <table id="pendingTable">
+              <thead><tr><th>Request #</th><th>Service</th><th>Location</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody id="pendingTbody"><tr><td colspan="6" style="text-align:center;color:var(--text-3);">Loading...</td></tr></tbody>
+            </table>
+          </div>
+
+          <div class="section-card">
+            <h3>📈 Quick ML Insights</h3>
+            <div id="mlInsights" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+              <div style="padding:14px;background:var(--bg-2);border-radius:var(--radius);">
+                <div style="font-size:0.72rem;color:var(--text-3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Breakdown Risk — NH44</div>
+                <div style="font-family:var(--font-display);font-size:2rem;color:var(--red);">HIGH</div>
+              </div>
+              <div style="padding:14px;background:var(--bg-2);border-radius:var(--radius);">
+                <div style="font-size:0.72rem;color:var(--text-3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Fuel Demand — Hyderabad</div>
+                <div style="font-family:var(--font-display);font-size:2rem;color:var(--yellow);">72/100</div>
+              </div>
+              <div style="padding:14px;background:var(--bg-2);border-radius:var(--radius);">
+                <div style="font-size:0.72rem;color:var(--text-3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Active Providers</div>
+                <div style="font-family:var(--font-display);font-size:2rem;color:var(--green);" id="activeProviders">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- REQUESTS -->
+        <div id="section-requests" style="display:none;">
+          <div class="admin-header"><div class="admin-title">All Requests</div></div>
+          <div class="section-card">
+            <div style="display:flex;gap:8px;margin-bottom:16px;">
+              <select class="form-input" id="filterStatus" style="width:160px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);" onchange="loadAllRequests()">
+                <option value="">All Status</option><option value="pending">Pending</option><option value="assigned">Assigned</option><option value="enRoute">En Route</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <table><thead><tr><th>Request #</th><th>User</th><th>Service</th><th>Provider</th><th>Status</th><th>Created</th></tr></thead>
+            <tbody id="allRequestsTbody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody></table>
+          </div>
+        </div>
+
+        <!-- PROVIDERS -->
+        <div id="section-providers" style="display:none;">
+          <div class="admin-header"><div class="admin-title">Providers</div></div>
+          <div class="section-card">
+            <table><thead><tr><th>Name</th><th>Services</th><th>Rating</th><th>Jobs</th><th>Available</th><th>Verified</th><th>Action</th></tr></thead>
+            <tbody id="providersTbody"><tr><td colspan="7" style="text-align:center;">Loading...</td></tr></tbody></table>
+          </div>
+        </div>
+
+        <!-- USERS -->
+        <div id="section-users" style="display:none;">
+          <div class="admin-header"><div class="admin-title">Users</div></div>
+          <div class="section-card">
+            <table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="usersTbody"><tr><td colspan="6" style="text-align:center;">Loading...</td></tr></tbody></table>
+          </div>
+        </div>
+
+        <!-- ML ANALYTICS -->
+        <div id="section-analytics" style="display:none;">
+          <div class="admin-header"><div class="admin-title">ML Analytics</div></div>
+          <div class="section-card">
+            <h3>🤖 Live Risk Insights Feed</h3>
+            <div id="analyticsContainer" style="color:var(--text-2);">Loading ML insights...</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    let currentSection = 'overview';
+
+    function parseServicesList(raw) {
+      if (Array.isArray(raw)) return raw;
+      if (typeof raw === 'string') {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        } catch {
+          return raw.split(',').map((s) => s.trim()).filter(Boolean);
+        }
+      }
+      return [];
+    }
+
+    function ensureAdminAccess() {
+      const user = Auth.getUser();
+      const token = Auth.getToken();
+      const isAdmin = Boolean(token && user && user.role === 'admin');
+      document.getElementById('adminAuthNotice').style.display = isAdmin ? 'none' : 'block';
+      document.getElementById('adminPanels').style.display = isAdmin ? 'block' : 'none';
+      return isAdmin;
+    }
+
+    function showSection(s, navEl) {
+      document.querySelectorAll('[id^="section-"]').forEach((el) => { el.style.display = 'none'; });
+      const targetSection = document.getElementById(`section-${s}`);
+      if (targetSection) targetSection.style.display = 'block';
+      document.querySelectorAll('.admin-nav-link').forEach((l) => l.classList.remove('active'));
+      if (navEl) navEl.classList.add('active');
+      currentSection = s;
+      if (s === 'requests') loadAllRequests();
+      if (s === 'providers') loadProviders();
+      if (s === 'users') loadUsers();
+      if (s === 'analytics') loadAnalytics();
+    }
+
+    async function loadStats() {
+      if (!ensureAdminAccess()) return;
+      try {
+        const d = await apiCall('/admin/stats');
+        const s = d.data;
+        document.getElementById('statReqs').textContent = s.totalRequests;
+        document.getElementById('statReqsToday').textContent = `${s.completedToday} completed today`;
+        document.getElementById('statProviders').textContent = s.totalProviders;
+        document.getElementById('statVerified').textContent = s.verifiedProviders ?? '—';
+        document.getElementById('statUsers').textContent = s.totalUsers;
+        document.getElementById('statRevenue').textContent = `₹${Number(s.estimatedRevenue || 0).toLocaleString()}`;
+        document.getElementById('pendingCount').textContent = s.pending;
+        document.getElementById('activeProviders').textContent = s.activeProviders ?? '—';
+        document.getElementById('lastUpdated').textContent = `Updated: ${new Date().toLocaleTimeString()}`;
+      } catch (e) {
+        document.getElementById('lastUpdated').textContent = `Error loading stats: ${e.message}`;
+        showToast(`Failed to load stats: ${e.message}`, 'error');
+      }
+      loadPendingRequests();
+    }
+
+    async function loadPendingRequests() {
+      const tbody = document.getElementById('pendingTbody');
+      try {
+        const d = await apiCall('/admin/requests?status=pending&limit=10');
+        tbody.innerHTML = d.data.map((r) => {
+          const prio = escapeHtml((r.priority || 'standard').toUpperCase());
+          const prioClass = ['standard', 'high', 'critical'].includes(r.priority) ? r.priority : 'standard';
+          return `
+            <tr>
+              <td>${escapeHtml(r.requestNumber)}</td>
+              <td>${escapeHtml(r.serviceType)}</td>
+              <td>${escapeHtml(r.locationText || `${r.locationLat}, ${r.locationLng}`)}</td>
+              <td><span class="badge badge-${prioClass}">${prio}</span></td>
+              <td><span class="badge badge-pending">PENDING</span></td>
+              <td><button class="action-btn" onclick="assignRequest('${escapeHtml(r.id)}')">Assign</button></td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-3);">No pending requests</td></tr>';
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--red);">${escapeHtml(e.message)}</td></tr>`;
+      }
+    }
+
+    async function assignRequest(id) {
+      try {
+        const res = await apiCall(`/admin/requests/${encodeURIComponent(id)}/assign`, 'PATCH');
+        showToast(res.message || 'Provider assigned ✓', 'success');
+        loadStats();
+        if (currentSection === 'requests') loadAllRequests();
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function loadAllRequests() {
+      const status = document.getElementById('filterStatus')?.value || '';
+      const tbody = document.getElementById('allRequestsTbody');
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">Loading...</td></tr>';
+      try {
+        const d = await apiCall(`/admin/requests?limit=20${status ? '&status=' + encodeURIComponent(status) : ''}`);
+        tbody.innerHTML = d.data.map((r) => {
+          const badgeStatus = ['pending', 'assigned', 'enRoute', 'arrived', 'completed'].includes(r.status) ? r.status : 'pending';
+          return `
+            <tr>
+              <td>${escapeHtml(r.requestNumber)}</td>
+              <td>${escapeHtml(r.user?.name || '—')}</td>
+              <td>${escapeHtml(r.serviceType)}</td>
+              <td>${escapeHtml(r.provider?.name || 'Unassigned')}</td>
+              <td><span class="badge badge-${badgeStatus}">${escapeHtml(r.status)}</span></td>
+              <td>${escapeHtml(new Date(r.createdAt).toLocaleDateString())}</td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="6" style="text-align:center;">No requests found</td></tr>';
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--red);">${escapeHtml(e.message)}</td></tr>`;
+      }
+    }
+
+    async function loadProviders() {
+      const tbody = document.getElementById('providersTbody');
+      try {
+        const d = await apiCall('/admin/providers');
+        tbody.innerHTML = d.data.map((p) => {
+          const services = parseServicesList(p.serviceTypes).map(escapeHtml).join(', ');
+          return `
+            <tr>
+              <td>${escapeHtml(p.name)}</td>
+              <td>${services || '—'}</td>
+              <td>⭐ ${escapeHtml(p.rating)}</td>
+              <td>${escapeHtml(p.totalJobs)}</td>
+              <td style="color:${p.isAvailable ? 'var(--green)' : 'var(--red)'}">${p.isAvailable ? 'Yes' : 'No'}</td>
+              <td style="color:${p.isVerified ? 'var(--green)' : 'var(--yellow)'}">${p.isVerified ? '✓' : 'Pending'}</td>
+              <td>${!p.isVerified ? `<button class="action-btn" onclick="verifyProvider('${escapeHtml(p.id)}')">Verify</button>` : '—'}</td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="7" style="text-align:center;">No providers registered</td></tr>';
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--red);">${escapeHtml(e.message)}</td></tr>`;
+      }
+    }
+
+    async function loadUsers() {
+      const tbody = document.getElementById('usersTbody');
+      try {
+        const d = await apiCall('/admin/users?limit=50');
+        tbody.innerHTML = d.data.map((u) => `
+          <tr>
+            <td>${escapeHtml(u.name)}</td>
+            <td>${escapeHtml(u.email)}</td>
+            <td>${escapeHtml(u.phone)}</td>
+            <td>${escapeHtml(u.role)}</td>
+            <td style="color:${u.isActive ? 'var(--green)' : 'var(--red)'}">${u.isActive ? 'Active' : 'Inactive'}</td>
+            <td>${u.isActive && u.role !== 'admin' ? `<button class="action-btn" onclick="deactivateUser('${escapeHtml(u.id)}')">Deactivate</button>` : '—'}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" style="text-align:center;">No users found</td></tr>';
+      } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--red);">${escapeHtml(e.message)}</td></tr>`;
+      }
+    }
+
+    async function deactivateUser(id) {
+      if (!confirm('Deactivate this user?')) return;
+      try {
+        await apiCall(`/admin/users/${encodeURIComponent(id)}`, 'DELETE');
+        showToast('User deactivated', 'success');
+        loadUsers();
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    async function loadAnalytics() {
+      const container = document.getElementById('analyticsContainer');
+      try {
+        const data = await apiCall('/analytics/risk-insights');
+        if (!Array.isArray(data.insights)) {
+          container.textContent = 'No insights returned.';
+          return;
+        }
+        container.innerHTML = data.insights.map((i) => `
+          <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+            <strong>${escapeHtml(i.icon || '')} ${escapeHtml(i.route || '')}</strong>
+            <span class="badge badge-${escapeHtml(i.level || 'pending')}" style="margin-left:8px;">${escapeHtml(String(i.level || '').toUpperCase())}</span>
+            <p style="margin-top:6px;">${escapeHtml(i.message || '')}</p>
+          </div>
+        `).join('');
+      } catch (e) {
+        container.textContent = `Analytics unavailable (${e.message})`;
+      }
+    }
+
+    async function verifyProvider(id) {
+      try {
+        await apiCall(`/admin/providers/${encodeURIComponent(id)}/verify`, 'PATCH');
+        showToast('Provider verified ✓', 'success');
+        loadProviders();
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    function logout() { Auth.clear(); window.location.href = 'index.html'; }
+    document.addEventListener('DOMContentLoaded', loadStats);
+    setInterval(() => {
+      if (Auth.getToken() && Auth.getUser()?.role === 'admin') loadStats();
+    }, 30000);
+  </script>
+</body>
+</html>

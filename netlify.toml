@@ -1,0 +1,47 @@
+[build]
+  publish = "frontend"
+
+[[redirects]]
+  from = "/"
+  to = "/pages/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/emergency"
+  to = "/pages/emergency.html"
+  status = 200
+
+[[redirects]]
+  from = "/map"
+  to = "/pages/map.html"
+  status = 200
+
+[[redirects]]
+  from = "/profile"
+  to = "/pages/profile.html"
+  status = 200
+
+[[redirects]]
+  from = "/provider"
+  to = "/pages/provider.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin"
+  to = "/pages/admin.html"
+  status = 200
+
+# Optional: once your Node/Express backend is deployed (e.g., on Railway/Render),
+# uncomment below and replace YOUR_BACKEND_URL so /api/* proxies seamlessly from Netlify:
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://YOUR_BACKEND_URL/api/:splat"
+#   status = 200
+#   force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"

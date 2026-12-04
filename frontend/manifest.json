@@ -1,0 +1,55 @@
+{
+  "name": "RoadAssist – Emergency Fuel & Breakdown Help",
+  "short_name": "RoadAssist",
+  "description": "Emergency roadside assistance for fuel, towing, mechanic, battery, and tyre services",
+  "start_url": "/pages/index.html",
+  "display": "standalone",
+  "scope": "/",
+  "theme_color": "#10a37f",
+  "background_color": "#0a0e27",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/notification-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/notification-badge.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "badge"
+    },
+    {
+      "src": "/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshot-1.png",
+      "sizes": "540x720",
+      "type": "image/png",
+      "form_factor": "narrow"
+    }
+  ],
+  "categories": ["utilities", "transportation"],
+  "shortcuts": [
+    {
+      "name": "Emergency",
+      "short_name": "Emergency",
+      "description": "Request emergency assistance",
+      "url": "/pages/emergency.html?mode=shortcut",
+      "icons": [
+        {
+          "src": "/icon-emergency.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# Environment & secrets
+.env
+.env.*
+backend/.env
+!backend/.env.example
+
+# Node & hosting caches
+node_modules/
+npm-debug.log*
+.vercel/
+.netlify/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Uploads & OS
+backend/uploads/
+.DS_Store
+Thumbs.db

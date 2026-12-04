@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Provider Portal — RoadAssist</title>
+  <link rel="manifest" href="../manifest.json">
+  <meta name="theme-color" content="#10a37f">
+  <link rel="stylesheet" href="../css/main.css" />
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+  <script src="../js/apiService.js"></script>
+  <script src="../js/notificationManager.js"></script>
+  <style>
+    .provider-main { max-width: 980px; margin: 0 auto; padding: 100px 24px 60px; }
+    .provider-card-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 24px; }
+    .provider-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .status-pill { padding: 6px 14px; border-radius: 999px; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; }
+    .pill-online { background: rgba(0,208,132,0.12); color: var(--green); border: 1px solid rgba(0,208,132,0.4); }
+    .pill-offline { background: rgba(255,59,59,0.12); color: var(--red); border: 1px solid rgba(255,59,59,0.4); }
+    .job-card { background: var(--bg-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 14px; }
+    .job-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .job-meta { color: var(--text-2); font-size: 0.88rem; line-height: 1.6; }
+    .job-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .job-images { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+    .job-images img { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+    .service-checks { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 18px; }
+    .service-checks label { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-2); cursor: pointer; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <nav class="navbar" id="navbar">
+    <div class="nav-brand"><span class="brand-icon">⛽</span><span class="brand-name">RoadAssist <span style="color:var(--accent)">PROVIDER</span></span></div>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Dashboard</a>
+      <a href="map.html" class="nav-link">Live Map</a>
+      <a href="provider.html" class="nav-link active">Provider Portal</a>
+      <a href="profile.html" class="nav-link">Profile</a>
+    </div>
+    <button class="theme-toggle" id="themeToggle" title="Toggle dark/light mode">🌙</button>
+    <button class="hamburger" id="hamburger">☰</button>
+  </nav>
+
+  <main class="provider-main">
+    <div id="authNotice" class="provider-card-box" style="display:none;text-align:center;">
+      <h2 style="margin-bottom:10px;">Sign In Required</h2>
+      <p style="color:var(--text-2);margin-bottom:20px;">Please sign in to access the Provider Portal.</p>
+      <a href="profile.html" class="btn btn-emergency">Go to Sign In</a>
+    </div>
+
+    <div id="registerProviderBox" class="provider-card-box" style="display:none;">
+      <h2 style="margin-bottom:8px;">Become a Verified Roadside Provider</h2>
+      <p style="color:var(--text-2);margin-bottom:20px;">Register your service vehicle and supported assistance types. An admin will verify your account.</p>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">Business / Provider Name</label>
+        <input type="text" id="provName" class="form-input" placeholder="e.g. FastFuel Roadside" />
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label">Vehicle Info</label>
+        <input type="text" id="provVehicle" class="form-input" placeholder="e.g. Service Van TS09AB1234" />
+      </div>
+      <label class="form-label">Supported Services</label>
+      <div class="service-checks">
+        <label><input type="checkbox" value="fuel" checked /> ⛽ Fuel</label>
+        <label><input type="checkbox" value="mechanic" /> 🔧 Mechanic</label>
+        <label><input type="checkbox" value="towing" /> 🚗 Towing</label>
+        <label><input type="checkbox" value="battery" /> 🔋 Battery</label>
+        <label><input type="checkbox" value="tyre" /> 🛞 Tyre</label>
+        <label><input type="checkbox" value="sos" /> 🆘 SOS</label>
+      </div>
+      <button class="btn btn-emergency" onclick="registerAsProvider()">Submit Provider Registration</button>
+    </div>
+
+    <div id="providerPortal" style="display:none;">
+      <div class="provider-card-box">
+        <div class="provider-top">
+          <div>
+            <h1 id="portalTitle" style="font-family:var(--font-display);font-size:2rem;letter-spacing:1.5px;">Provider</h1>
+            <p id="portalMeta" style="color:var(--text-2);font-size:0.9rem;"></p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="availabilityBadge" class="status-pill pill-offline">OFFLINE</span>
+            <button class="btn btn-secondary" id="toggleAvailBtn" onclick="toggleAvailability()">Toggle Availability</button>
+            <button class="btn btn-emergency" id="gpsWatchBtn" onclick="toggleLiveLocation()">📍 Share Live GPS</button>
+          </div>
+        </div>
+        <div id="gpsStatus" style="margin-top:12px;font-size:0.84rem;color:var(--text-3);">Live GPS sharing is off.</div>
+      </div>
+
+      <div class="provider-card-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3>📋 Assigned Requests</h3>
+          <button class="btn btn-secondary" onclick="loadJobs()">↻ Refresh</button>
+        </div>
+        <div id="jobsList" style="color:var(--text-3);">Loading assigned requests...</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="../js/main.js"></script>
+  <script>
+    let watchId = null;
+    const blobUrls = [];
+
+    function clearBlobUrls() {
+      while (blobUrls.length) {
+        URL.revokeObjectURL(blobUrls.pop());
+      }
+    }
+
+    async function initProviderPortal() {
+      const token = Auth.getToken();
+      if (!token) {
+        document.getElementById('authNotice').style.display = 'block';
+        return;
+      }
+
+      try {
+        const res = await window.api.getMyProviderProfile();
+        renderProviderHeader(res.data);
+        document.getElementById('providerPortal').style.display = 'block';
+        loadJobs();
+      } catch (err) {
+        document.getElementById('registerProviderBox').style.display = 'block';
+        const user = Auth.getUser();
+        if (user?.name) document.getElementById('provName').value = user.name;
+      }
+    }
+
+    function renderProviderHeader(provider) {
+      document.getElementById('portalTitle').textContent = provider.name || 'Provider';
+      const services = Array.isArray(provider.serviceTypes) ? provider.serviceTypes.join(', ') : '';
+      document.getElementById('portalMeta').textContent =
+        `Verified: ${provider.isVerified ? 'Yes ✓' : 'Pending Admin Verification'} · Rating: ⭐ ${provider.rating} · Jobs: ${provider.totalJobs} · Services: ${services}`;
+
+      const badge = document.getElementById('availabilityBadge');
+      badge.textContent = provider.isAvailable ? 'ONLINE' : 'OFFLINE';
+      badge.className = `status-pill ${provider.isAvailable ? 'pill-online' : 'pill-offline'}`;
+    }
+
+    async function registerAsProvider() {
+      const name = document.getElementById('provName').value.trim();
+      const vehicleInfo = document.getElementById('provVehicle').value.trim();
+      const serviceTypes = Array.from(document.querySelectorAll('.service-checks input:checked')).map((el) => el.value);
+
+      if (serviceTypes.length === 0) {
+        showToast('Select at least one service type', 'error');
+        return;
+      }
+
+      try {
+        await window.api.registerProvider({ name, vehicleInfo, serviceTypes });
+        const user = Auth.getUser();
+        if (user && user.role === 'user') Auth.setUser({ ...user, role: 'provider' });
+        showToast('Registered as provider! Pending admin verification.', 'success');
+        document.getElementById('registerProviderBox').style.display = 'none';
+        initProviderPortal();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    async function toggleAvailability() {
+      try {
+        const res = await window.api.updateProviderAvailability();
+        const isAvailable = Boolean(res.data?.isAvailable);
+        const badge = document.getElementById('availabilityBadge');
+        badge.textContent = isAvailable ? 'ONLINE' : 'OFFLINE';
+        badge.className = `status-pill ${isAvailable ? 'pill-online' : 'pill-offline'}`;
+        showToast(`Status updated: ${isAvailable ? 'Online' : 'Offline'}`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function toggleLiveLocation() {
+      const btn = document.getElementById('gpsWatchBtn');
+      const statusEl = document.getElementById('gpsStatus');
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+        btn.textContent = '📍 Share Live GPS';
+        statusEl.textContent = 'Live GPS sharing stopped.';
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        showToast('Geolocation not supported', 'error');
+        return;
+      }
+
+      btn.textContent = '⏹ Stop Live GPS';
+      statusEl.textContent = 'Acquiring GPS signal...';
+
+      watchId = navigator.geolocation.watchPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          try {
+            await window.api.updateProviderLocation(lat, lng, pos.coords.speed, pos.coords.heading);
+            statusEl.textContent = `Sharing live GPS: ${lat.toFixed(5)}, ${lng.toFixed(5)} (${new Date().toLocaleTimeString()})`;
+          } catch (err) {
+            statusEl.textContent = `Location update error: ${err.message}`;
+          }
+        },
+        (err) => {
+          showToast(`GPS error: ${err.message}`, 'error');
+        },
+        { enableHighAccuracy: true, maximumAge: 5000 }
+      );
+    }
+
+    async function loadJobs() {
+      const list = document.getElementById('jobsList');
+      clearBlobUrls();
+      try {
+        const res = await window.api.getMyProviderRequests();
+        const jobs = res.data || [];
+        if (jobs.length === 0) {
+          list.innerHTML = '<div style="color:var(--text-3);">No requests assigned yet.</div>';
+          return;
+        }
+
+        list.innerHTML = jobs.map((r) => {
+          const safeId = escapeHtml(r.id);
+          const safeLoc = escapeHtml(r.locationText || `${r.locationLat}, ${r.locationLng}`);
+          return `
+            <div class="job-card" data-request-id="${safeId}">
+              <div class="job-header">
+                <strong>${escapeHtml(r.requestNumber)} · ${escapeHtml(String(r.serviceType).toUpperCase())}</strong>
+                <span class="status-pill ${r.status === 'completed' ? 'pill-online' : 'pill-offline'}">${escapeHtml(String(r.status).toUpperCase())}</span>
+              </div>
+              <div class="job-meta">
+                <div>👤 Customer: ${escapeHtml(r.user?.name || 'Customer')} · 📞 ${escapeHtml(r.phone)}</div>
+                <div>📍 Location: ${safeLoc}</div>
+                ${r.vehicleType ? `<div>🚗 Vehicle: ${escapeHtml(r.vehicleType)} ${escapeHtml(r.vehicleNumber || '')}</div>` : ''}
+                ${r.description ? `<div>📝 Notes: ${escapeHtml(r.description)}</div>` : ''}
+              </div>
+              <div class="job-images" id="imgs-${safeId}"></div>
+              ${!['completed', 'cancelled'].includes(r.status) ? `
+                <div class="job-actions">
+                  <button class="btn btn-secondary" onclick="setJobStatus('${safeId}', 'enRoute')">🚗 En Route</button>
+                  <button class="btn btn-secondary" onclick="setJobStatus('${safeId}', 'arrived')">📍 Arrived</button>
+                  <button class="btn btn-emergency" onclick="setJobStatus('${safeId}', 'completed')">✓ Complete</button>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        // Load protected request images via Authorization header
+        jobs.forEach(async (r) => {
+          const imgs = Array.isArray(r.imageUrls) ? r.imageUrls : [];
+          if (!imgs.length) return;
+          const wrap = document.getElementById(`imgs-${r.id}`);
+          if (!wrap) return;
+          for (const url of imgs) {
+            try {
+              const blobUrl = await window.api.fetchProtectedImageUrl(url);
+              blobUrls.push(blobUrl);
+              const img = document.createElement('img');
+              img.src = blobUrl;
+              img.alt = 'Request photo';
+              wrap.appendChild(img);
+            } catch { /* ignore unreadable image */ }
+          }
+        });
+      } catch (err) {
+        list.innerHTML = `<div style="color:var(--red);">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function setJobStatus(requestId, status) {
+      try {
+        await window.api.updateRequestStatus(requestId, status);
+        showToast(`Request marked ${status}`, 'success');
+        loadJobs();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initProviderPortal();
+      if (typeof socket !== 'undefined' && socket) {
+        socket.on('request:new', () => {
+          showToast('🔔 New roadside request assigned!', 'info');
+          loadJobs();
+        });
+      }
+    });
+  </script>
+</body>
+</html>
