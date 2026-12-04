@@ -1,5 +1,16 @@
 [build]
   publish = "frontend"
+  command = "npm --prefix backend ci --omit=dev"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
 
 [[redirects]]
   from = "/"
@@ -60,14 +71,6 @@
   from = "/admin.html"
   to = "/pages/admin.html"
   status = 200
-
-# Optional: once your Node/Express backend is deployed (e.g., on Railway/Render),
-# uncomment below and replace YOUR_BACKEND_URL so /api/* proxies seamlessly from Netlify:
-# [[redirects]]
-#   from = "/api/*"
-#   to = "https://YOUR_BACKEND_URL/api/:splat"
-#   status = 200
-#   force = true
 
 [[headers]]
   for = "/*"

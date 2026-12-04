@@ -95,13 +95,17 @@ async function getBestProvider(serviceType, lat, lng) {
     }
   }
 
-  // Fallback: nearest available verified provider via Haversine
+  // Fallback: weighted composite scoring matching ML service algorithm
   const sorted = matchingProviders
-    .map((p) => ({
-      id: p.id,
-      dist: haversine(lat, lng, Number(p.currentLat), Number(p.currentLng))
-    }))
-    .sort((a, b) => a.dist - b.dist);
+    .map((p) => {
+      const dist = haversine(lat, lng, Number(p.currentLat), Number(p.currentLng));
+      const distScore = 1 / (dist + 0.5);
+      const ratingScore = Number(p.rating ?? 4.0) / 5.0;
+      const jobsScore = Math.min(Number(p.totalJobs ?? 0) / 100, 1.0);
+      const score = (distScore * 0.5 + ratingScore * 0.3 + jobsScore * 0.2) * 1.2;
+      return { id: p.id, score };
+    })
+    .sort((a, b) => b.score - a.score);
 
   return sorted[0]?.id || null;
 }
